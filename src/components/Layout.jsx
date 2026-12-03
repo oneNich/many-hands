@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
 import { useTheme } from '../lib/theme.jsx';
 import AssistantMount from '../assistant/index.jsx';
+import ChatSidebar from './ChatSidebar.jsx';
 import { Avatar, Icons, Loading, Logo } from './ui.jsx';
 import Notifications from './Notifications.jsx';
 
@@ -70,6 +71,7 @@ export default function Layout() {
       </main>
       <Notifications />
       {!loading && <AssistantMount />}
+      <ChatSidebar />
     </div>
   );
 }

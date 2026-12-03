@@ -11,7 +11,7 @@ export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
 
   const addNotification = useCallback((message, type = 'info', duration = 4000) => {
-    const id = Date.now();
+    const id = `${Date.now()}-${Math.random()}`;
     setNotifications((prev) => [...prev, { id, message, type }]);
 
     if (duration > 0) {

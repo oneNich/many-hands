@@ -13,7 +13,9 @@
     "dev:emulator": "vite --mode emulator"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "firebase": "^13.2.0",
+    "firebase-admin": "^14.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5"
