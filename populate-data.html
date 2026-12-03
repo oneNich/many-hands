@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Populate Many Hands Database</title>
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+    .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+    h1 { color: #333; }
+    .status { margin: 20px 0; padding: 15px; background: #f0f0f0; border-radius: 4px; font-family: monospace; }
+    button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #0056b3; }
+    .success { color: green; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Many Hands - Database Population Tool</h1>
+    <p>This tool will populate your Firestore database with test data:</p>
+    <ul>
+      <li>30 community members</li>
+      <li>100 issues</li>
+      <li>300 tasks</li>
+      <li>600+ comments on tasks</li>
+      <li>Conversations with messages</li>
+    </ul>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button id="loginBtn" onclick="loginWithEmail()">Log In First</button>
+      <button id="populateBtn" onclick="populateDatabase()" style="display:none;">Start Population</button>
+      <button id="clearBtn" onclick="clearAllData()" style="display:none; background: #dc3545;">Clear All Data</button>
+    </div>
+    <div class="status" id="status"></div>
+
+    <div id="loginForm" style="display:none; margin-top: 20px; padding: 20px; background: #f9f9f9;">
+      <h3>Log In to Many Hands</h3>
+      <input type="email" id="email" placeholder="Email" style="width: 100%; padding: 8px; margin: 10px 0;">
+      <input type="password" id="password" placeholder="Password" style="width: 100%; padding: 8px; margin: 10px 0;">
+      <button onclick="doLogin()" style="width: 100%; padding: 10px;">Login</button>
+      <button onclick="cancelLogin()" style="width: 100%; padding: 10px; margin-top: 5px;">Cancel</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js';
+    import { getFirestore, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore.js';
+    import { getAuth } from 'https://www.gstatic.com/firebasejs/10.0.0/firebase-auth.js';
+
+    // Your Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDgf-bf6aoZ20gVT4nfuSlhbCD-AWRtyuA",
+      authDomain: "gen-lang-client-0039664700.firebaseapp.com",
+      projectId: "gen-lang-client-0039664700",
+      storageBucket: "gen-lang-client-0039664700.firebasestorage.app",
+      messagingSenderId: "174640038319",
+      appId: "1:174640038319:web:f20f44d3abb4d355c72f5a"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const firstNames = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry', 'Iris', 'Jack', 'Karen', 'Leo', 'Mary', 'Nathan', 'Olivia', 'Paul', 'Quinn', 'Rachel', 'Steve', 'Tina', 'Uma', 'Victor', 'Wendy', 'Xavier', 'Yara', 'Zack', 'Amy', 'Brad', 'Claire', 'David'];
+    const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson', 'Thomas', 'Taylor', 'Moore', 'Jackson', 'Martin', 'Lee', 'Scott', 'Walker', 'Hall', 'Allen', 'Young', 'King', 'Wright', 'Lopez', 'Hill'];
+    const issueTopics = ['Food Distribution', 'Meal Prep', 'Delivery Routes', 'Community Outreach', 'Inventory Management', 'Fundraising', 'Website Updates', 'Social Media', 'Volunteer Training', 'Equipment Maintenance'];
+    const taskDescriptions = ['Organize supplies', 'Prepare meals', 'Deliver packages', 'Sort donations', 'Update records', 'Make calls', 'Post updates', 'Train volunteers', 'Fix equipment', 'Count inventory'];
+    const commentTexts = [
+      'Great work on this! Can we expedite it?',
+      'I can help with this task tomorrow',
+      'Need more clarification on the requirements',
+      'Almost done with my part',
+      'Thanks for taking the lead on this',
+      'Should we schedule a team meeting?',
+      'All materials are ready',
+      'Updates look good, proceeding',
+      'Let me know if you need any support',
+      'Completed the deliverables as requested',
+      'Quick question about the timeline',
+      'Excellent effort everyone!',
+      'Can someone review my work?',
+      'Ready to move forward',
+      'Please check the attached file'
+    ];
+
+    function log(message, isError = false) {
+      const statusEl = document.getElementById('status');
+      const className = isError ? 'error' : 'success';
+      statusEl.innerHTML += `<div class="${className}">${message}</div>`;
+      console.log(message);
+    }
+
+    window.loginWithEmail = async function() {
+      document.getElementById('loginForm').style.display = 'block';
+    };
+
+    window.cancelLogin = function() {
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('email').value = '';
+      document.getElementById('password').value = '';
+    };
+
+    window.doLogin = async function() {
+      const { signInWithEmailAndPassword } = await import('https://www.gstatic.com/firebasejs/10.0.0/firebase-auth.js');
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const auth = getAuth();
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        log('✓ Logged in successfully!');
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('loginBtn').style.display = 'none';
+        document.getElementById('populateBtn').style.display = 'block';
+        document.getElementById('clearBtn').style.display = 'block';
+      } catch (error) {
+        log(`Login error: ${error.message}`, true);
+      }
+    };
+
+    function getRandomElement(array) {
+      return array[Math.floor(Math.random() * array.length)];
+    }
+
+    function getRandomPhone() {
+      const area = Math.floor(Math.random() * 900) + 100;
+      const exchange = Math.floor(Math.random() * 900) + 100;
+      const subscriber = Math.floor(Math.random() * 9000) + 1000;
+      return `(${area}) ${exchange}-${subscriber}`;
+    }
+
+    function getRandomDate(daysBack = 30) {
+      const date = new Date();
+      date.setDate(date.getDate() - Math.floor(Math.random() * daysBack));
+      return date;
+    }
+
+    async function createConversationAndMessages(db, userId, memberIds) {
+      log('Creating conversations and messages...');
+      const { setDoc, doc, collection, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore.js');
+
+      let messageCount = 0;
+      for (let i = 0; i < 10; i++) {
+        const member1 = memberIds[Math.floor(Math.random() * memberIds.length)];
+        const member2 = memberIds[Math.floor(Math.random() * memberIds.length)];
+
+        if (member1 === member2) continue;
+
+        const [id1, id2] = member1 < member2 ? [member1, member2] : [member2, member1];
+        const conversationId = `${id1}_${id2}`;
+
+        try {
+          const conversationRef = doc(db, 'conversations', conversationId);
+          await setDoc(conversationRef, {
+            participantIds: [id1, id2],
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            lastMessage: '',
+            lastMessageId: null,
+            lastSenderId: null,
+          }, { merge: true });
+
+          const messages = ['Hey, how are you?', 'Thanks for helping!', 'Great work on this', 'Need any help?', 'All set here'];
+          for (let j = 0; j < 3; j++) {
+            const messageId = Math.random().toString(36).substr(2, 9);
+            const sender = j % 2 === 0 ? id1 : id2;
+            const text = messages[Math.floor(Math.random() * messages.length)];
+
+            await setDoc(doc(db, 'conversations', conversationId, 'messages', messageId), {
+              senderId: sender,
+              text: text,
+              createdAt: serverTimestamp(),
+            });
+            messageCount++;
+          }
+        } catch (e) {
+          // Conversation might already exist
+        }
+      }
+      log(`✓ Created conversations with ${messageCount} messages\n`);
+    }
+
+    window.populateDatabase = async function() {
+      try {
+        const statusEl = document.getElementById('status');
+        statusEl.innerHTML = '';
+        log('Starting database population...\n');
+
+        const auth = getAuth();
+        const currentUser = auth.currentUser;
+
+        if (!currentUser) {
+          log('Error: You must be logged in first!', true);
+          return;
+        }
+
+        const userId = currentUser.uid;
+        const userEmail = currentUser.email;
+        log(`Logged in as: ${userEmail}`);
+        log(`User ID: ${userId}\n`);
+
+        // Create 30 members
+        log('Creating 30 members...');
+        const memberIds = [];
+        for (let i = 0; i < 30; i++) {
+          const firstName = getRandomElement(firstNames);
+          const lastName = getRandomElement(lastNames);
+
+          const doc = await addDoc(collection(db, 'members'), {
+            name: `${firstName} ${lastName}`,
+            email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@test.com`,
+            phone: getRandomPhone(),
+            createdAt: new Date(),
+          });
+          memberIds.push(doc.id);
+        }
+        log('✓ Created 30 members\n');
+
+        // Create 100 issues
+        log('Creating 100 issues...');
+        const issueIds = [];
+        const statuses = ['open', 'in_progress', 'resolved'];
+        for (let i = 0; i < 100; i++) {
+          const doc = await addDoc(collection(db, 'issues'), {
+            title: `${getRandomElement(issueTopics)} - Issue ${i + 1}`,
+            description: `Test issue for ${getRandomElement(issueTopics).toLowerCase()}`,
+            status: statuses[Math.floor(Math.random() * statuses.length)],
+            ownerId: userId,
+            createdAt: getRandomDate(60),
+          });
+          issueIds.push(doc.id);
+        }
+        log('✓ Created 100 issues\n');
+
+        // Create 300 tasks
+        log('Creating 300 tasks...');
+        const taskStatuses = ['todo', 'doing', 'done'];
+        const taskIds = [];
+        let assignedCount = 0;
+        for (let i = 0; i < 300; i++) {
+          const issueId = getRandomElement(issueIds);
+          const memberId = getRandomElement(memberIds);
+          const isAssigned = Math.random() > 0.4;
+          const isAssignedToMe = Math.random() > 0.7;
+
+          const taskDoc = await addDoc(collection(db, 'tasks'), {
+            issueId: issueId,
+            title: `${getRandomElement(taskDescriptions)} - Task ${i + 1}`,
+            description: `Test task description`,
+            status: taskStatuses[Math.floor(Math.random() * taskStatuses.length)],
+            assigneeId: isAssignedToMe ? userId : (isAssigned ? memberId : null),
+            createdBy: userId,
+            createdAt: getRandomDate(60),
+          });
+
+          taskIds.push({ id: taskDoc.id, memberId });
+
+          if (isAssignedToMe) assignedCount++;
+
+          if ((i + 1) % 50 === 0) {
+            log(`  ${i + 1} tasks created...`);
+          }
+        }
+        log(`✓ Created 300 tasks (${assignedCount} assigned to you)\n`);
+
+        // Create comments on tasks
+        log('Creating comments on tasks...');
+        const { setDoc, doc } = await import('https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore.js');
+        let commentCount = 0;
+        for (const taskRef of taskIds) {
+          const numComments = Math.floor(Math.random() * 3) + 2; // 2-3 comments per task
+          const randomMemberIds = [];
+          for (let i = 0; i < numComments; i++) {
+            randomMemberIds.push(getRandomElement(memberIds));
+          }
+
+          for (let i = 0; i < numComments; i++) {
+            await addDoc(collection(db, 'comments'), {
+              taskId: taskRef.id,
+              authorId: randomMemberIds[i],
+              text: getRandomElement(commentTexts),
+              createdAt: getRandomDate(60),
+            });
+            commentCount++;
+          }
+
+          if (commentCount % 100 === 0) {
+            log(`  ${commentCount} comments created...`);
+          }
+        }
+        log(`✓ Created ${commentCount} comments on tasks\n`);
+
+        // Create conversations and messages
+        await createConversationAndMessages(db, userId, memberIds);
+
+        log('✅ Database population complete!');
+        log('Go to your app and refresh to see the new data!');
+
+      } catch (error) {
+        log(`Error: ${error.message}`, true);
+      }
+    };
+
+    window.clearAllData = async function() {
+      if (!confirm('⚠️ DELETE ALL DATA? This cannot be undone. Are you sure?')) {
+        return;
+      }
+
+      try {
+        const statusEl = document.getElementById('status');
+        statusEl.innerHTML = '';
+        log('Clearing all data...\n');
+
+        const { deleteDoc, collection, getDocs, writeBatch } = await import('https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore.js');
+
+        const collections_to_clear = ['members', 'issues', 'tasks', 'comments', 'conversations'];
+
+        for (const collectionName of collections_to_clear) {
+          try {
+            const collectionRef = collection(db, collectionName);
+            const snapshot = await getDocs(collectionRef);
+            const batch = writeBatch(db);
+
+            snapshot.docs.forEach(doc => {
+              batch.delete(doc.ref);
+            });
+
+            await batch.commit();
+            log(`✓ Cleared ${collectionName} (${snapshot.docs.length} docs)`);
+          } catch (e) {
+            log(`  ${collectionName}: ${e.message}`, true);
+          }
+        }
+
+        log('\n✅ All data cleared!');
+        log('Database is now empty. Run Start Population to reload test data.');
+
+      } catch (error) {
+        log(`Error: ${error.message}`, true);
+      }
+    };
+  </script>
+</body>
+</html>
